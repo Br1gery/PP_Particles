@@ -16,6 +16,18 @@ from backend.report_schemas import ReportRequest
 logger = logging.getLogger(__name__)
 
 
+class FrontendFiles(StaticFiles):
+    def is_not_modified(self, response_headers, request_headers):
+        return False
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-store"
+        if response.status_code == 200 and path.endswith((".js", ".mjs")):
+            response.headers["Content-Type"] = "text/javascript; charset=utf-8"
+        return response
+
+
 def create_app(settings: Settings | None = None, detector: Detector | None = None) -> FastAPI:
     settings = settings or Settings()
     detector = detector or Detector(settings)
@@ -91,7 +103,7 @@ def create_app(settings: Settings | None = None, detector: Detector | None = Non
         return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="powderscope-report.pdf"'})
 
     # Mount last, so API endpoints and documentation take precedence over static files.
-    app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
+    app.mount("/", FrontendFiles(directory=ROOT / "frontend", html=True), name="frontend")
     return app
 
 

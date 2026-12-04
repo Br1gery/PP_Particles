@@ -79,6 +79,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/app.js").status_code, 200)
         self.assertIn("/api/predict", self.client.get("/openapi.json").json()["paths"])
 
+    def test_frontend_scripts_are_served_as_javascript_after_cache_revalidation(self):
+        for path in ("/app.js", "/image-viewer.mjs", "/particle-review.mjs"):
+            with self.subTest(path=path):
+                asset = self.client.get(path)
+                response = self.client.get(path, headers={"If-None-Match": asset.headers["etag"]})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["content-type"], "text/javascript; charset=utf-8")
+                self.assertEqual(response.headers["cache-control"], "no-store")
+
     def test_health_reports_loaded_model(self):
         response = self.client.get("/api/health")
         self.assertEqual(response.status_code, 200)
