@@ -227,3 +227,5 @@ __marimo__/
 *.pt
 /models
 /Agent/
+/research/annotator/
+/data_segmentation/
